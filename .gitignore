@@ -1,0 +1,51 @@
+# Node
+node_modules/
+# Build outputs
+dist/
+dist-electron/
+build/
+out/
+
+# Local env files
+.env
+.env.*.local
+
+# VCS
+.DS_Store
+Thumbs.db
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# TypeScript
+*.tsbuildinfo
+
+# Coverage
+coverage/
+
+# Temp
+.tmp/
+
+# Python virtualenv
+env/
+
+# Editor/IDE
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# OS
+.DS_Store
+
+# Electron
+*.asar
+
+# Misc
+*.local
+
+# Ignore generated assets
+dist/assets/

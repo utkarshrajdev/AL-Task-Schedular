@@ -1,0 +1,10 @@
+# Set default behavior, in case people don't have core.autocrlf set.
+* text=auto
+
+# Ensure consistent line endings for shell scripts
+*.sh text eol=lf
+
+# Do not include builds and node_modules in archive exports
+/dist/ export-ignore
+/dist-electron/ export-ignore
+/node_modules/ export-ignore
