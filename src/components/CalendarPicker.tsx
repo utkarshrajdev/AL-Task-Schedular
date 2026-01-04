@@ -9,7 +9,8 @@ const CalendarContainer = styled.div`
   border: 1px solid ${props => props.theme.colors.border};
   border-radius: ${props => props.theme.borderRadius.lg};
   padding: ${props => props.theme.spacing.xl};
-  max-width: 400px;
+  width: 100%;
+  max-width: 900px;
   margin: 0 auto;
 `
 
@@ -175,14 +176,6 @@ const LegendDot = styled.div<{ color: string }>`
   background-color: ${props => props.color};
 `
 
-const Instructions = styled.p`
-  text-align: center;
-  color: ${props => props.theme.colors.textSecondary};
-  font-size: ${props => props.theme.fontSize.sm};
-  margin-bottom: ${props => props.theme.spacing.lg};
-  line-height: 1.5;
-`
-
 interface CalendarPickerProps {
   onDateSelect: (date: string) => void
   existingSchedules: Schedule[]
@@ -250,10 +243,6 @@ const CalendarPicker: React.FC<CalendarPickerProps> = ({
 
   return (
     <CalendarContainer>
-      <Instructions>
-        Select a date to create or view your schedule. Green dates already have schedules.
-      </Instructions>
-
       <Header>
         <NavButton onClick={handlePrevMonth}>
           <ChevronLeft size={20} />

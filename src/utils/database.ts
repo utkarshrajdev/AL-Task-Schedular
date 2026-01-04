@@ -26,7 +26,9 @@ export class TaskSchedulerDB extends Dexie {
           reminderBeforeTask: 5,
           enableNotifications: true,
           enableSounds: true,
-          theme: 'system'
+          theme: 'system',
+          enableEmailNotifications: false,
+          enableWhatsAppNotifications: false
         })
       }
     })

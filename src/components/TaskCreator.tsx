@@ -156,7 +156,7 @@ const QuickAddButton = styled.button`
 
 interface TaskCreatorProps {
   scheduleDate: string
-  onTaskAdd: (task: Task, timeBlock: TimeBlock) => void
+  onTaskAdd: (task: Task, timeBlock: TimeBlock) => void | Promise<void>
 }
 
 const TaskCreator: React.FC<TaskCreatorProps> = ({ scheduleDate, onTaskAdd }) => {

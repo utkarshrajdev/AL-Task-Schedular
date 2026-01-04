@@ -41,6 +41,19 @@ export interface UserPreferences {
   enableNotifications: boolean
   enableSounds: boolean
   theme: 'light' | 'dark' | 'system'
+  // Notification channels
+  enableEmailNotifications: boolean
+  enableWhatsAppNotifications: boolean
+  emailAddress?: string
+  whatsAppNumber?: string
+  // API configuration (for email service)
+  emailService?: 'sendgrid' | 'mailgun' | 'smtp' | 'custom'
+  emailApiKey?: string
+  emailApiUrl?: string
+  // WhatsApp API configuration (e.g., Twilio, WhatsApp Business API)
+  whatsAppApiKey?: string
+  whatsAppApiUrl?: string
+  whatsAppAccountId?: string
 }
 
 export interface RuntimeState {

@@ -1,8 +1,9 @@
 import React from 'react'
 import styled from 'styled-components'
-import { Clock, Edit2, Trash2, CheckCircle, Circle } from 'lucide-react'
+import { Clock, Edit2, CheckCircle, Circle } from 'lucide-react'
 import { Task, TimeBlock } from '../types'
 import dayjs from 'dayjs'
+import TaskEditModal from './TaskEditModal'
 
 const CalendarContainer = styled.div`
   background-color: ${props => props.theme.colors.background};
@@ -141,6 +142,14 @@ const TaskBlockContent = styled.div`
   gap: ${props => props.theme.spacing.xs};
 `
 
+const TaskBlockTitleRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${props => props.theme.spacing.sm};
+  width: 100%;
+`
+
 const TaskBlockTitle = styled.div`
   font-size: ${props => props.theme.fontSize.sm};
   font-weight: ${props => props.theme.fontWeight.semibold};
@@ -149,6 +158,8 @@ const TaskBlockTitle = styled.div`
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  flex: 1;
+  min-width: 0;
 
   @media (max-width: 768px) {
     font-size: ${props => props.theme.fontSize.xs};
@@ -173,6 +184,7 @@ const TaskBlockActions = styled.div`
   gap: ${props => props.theme.spacing.xs};
   opacity: 0;
   transition: opacity 0.2s ease;
+  flex-shrink: 0;
 
   ${TaskBlock}:hover & {
     opacity: 1;
@@ -201,16 +213,22 @@ const BlockActionButton = styled.button<{ variant?: 'edit' | 'delete' | 'complet
         `
       case 'save':
         return `
-          color: ${props.theme.colors.success};
+          background-color: ${props.theme.colors.success};
+          color: white;
+          padding: ${props.theme.spacing.xs} ${props.theme.spacing.sm};
           &:hover {
-            background-color: ${props.theme.colors.success}20;
+            background-color: #2FA648;
+            transform: scale(1.05);
           }
         `
       case 'cancel':
         return `
-          color: ${props.theme.colors.error};
+          background-color: ${props.theme.colors.error};
+          color: white;
+          padding: ${props.theme.spacing.xs} ${props.theme.spacing.sm};
           &:hover {
-            background-color: ${props.theme.colors.error}20;
+            background-color: #D63031;
+            transform: scale(1.05);
           }
         `
       case 'edit':
@@ -218,6 +236,7 @@ const BlockActionButton = styled.button<{ variant?: 'edit' | 'delete' | 'complet
           color: ${props.theme.colors.primary};
           &:hover {
             background-color: ${props.theme.colors.primaryLight};
+            transform: scale(1.1);
           }
         `
       case 'delete':
@@ -225,6 +244,7 @@ const BlockActionButton = styled.button<{ variant?: 'edit' | 'delete' | 'complet
           color: ${props.theme.colors.error};
           &:hover {
             background-color: ${props.theme.colors.error}20;
+            transform: scale(1.1);
           }
         `
       default:
@@ -241,36 +261,14 @@ const BlockActionButton = styled.button<{ variant?: 'edit' | 'delete' | 'complet
     width: 14px;
     height: 14px;
   }
-`
 
-const EditInput = styled.input`
-  background: white;
-  border: 1px solid ${props => props.theme.colors.border};
-  border-radius: ${props => props.theme.borderRadius.sm};
-  padding: ${props => props.theme.spacing.xs};
-  font-size: ${props => props.theme.fontSize.sm};
-  width: 100%;
-  margin-bottom: ${props => props.theme.spacing.xs};
-
-  &:focus {
-    outline: none;
-    border-color: ${props => props.theme.colors.primary};
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none !important;
   }
 `
 
-const EditTimeInput = styled.input`
-  background: white;
-  border: 1px solid ${props => props.theme.colors.border};
-  border-radius: ${props => props.theme.borderRadius.sm};
-  padding: ${props => props.theme.spacing.xs};
-  font-size: ${props => props.theme.fontSize.xs};
-  width: 80px;
-
-  &:focus {
-    outline: none;
-    border-color: ${props => props.theme.colors.primary};
-  }
-`
 
 const EmptyState = styled.div`
   padding: ${props => props.theme.spacing.xxl};
@@ -294,9 +292,9 @@ interface TaskCalendarProps {
   scheduleDate: string
   tasks: Task[]
   timeBlocks: TimeBlock[]
-  onTaskToggle: (taskId: string) => void
-  onTaskEdit: (task: Task, timeBlock: TimeBlock) => void
-  onTaskDelete: (taskId: string) => void
+  onTaskToggle: (taskId: string) => void | Promise<void>
+  onTaskEdit: (task: Task, timeBlock: TimeBlock) => void | Promise<void>
+  onTaskDelete: (taskId: string) => void | Promise<void>
 }
 
 const TaskCalendar: React.FC<TaskCalendarProps> = ({
@@ -307,10 +305,8 @@ const TaskCalendar: React.FC<TaskCalendarProps> = ({
   onTaskEdit,
   onTaskDelete
 }) => {
-  const [editingTaskId, setEditingTaskId] = React.useState<string | null>(null)
-  const [editTitle, setEditTitle] = React.useState('')
-  const [editStartTime, setEditStartTime] = React.useState('')
-  const [editEndTime, setEditEndTime] = React.useState('')
+  const [editingTask, setEditingTask] = React.useState<Task | null>(null)
+  const [editingTimeBlock, setEditingTimeBlock] = React.useState<TimeBlock | null>(null)
   // Generate time slots from 6 AM to 11 PM (17 hours)
   const timeSlots = []
   for (let hour = 6; hour <= 22; hour++) {
@@ -371,75 +367,29 @@ const TaskCalendar: React.FC<TaskCalendarProps> = ({
     })
   }
 
-  const startEditing = (task: Task, timeBlock: TimeBlock) => {
-    setEditingTaskId(task.id)
-    setEditTitle(task.content)
-    setEditStartTime(timeBlock.startTime)
-    setEditEndTime(timeBlock.endTime)
+  const handleTaskClick = (task: Task, timeBlock: TimeBlock) => {
+    setEditingTask(task)
+    setEditingTimeBlock(timeBlock)
   }
 
-  const saveEdit = () => {
-    if (!editingTaskId) return
-
-    // Validate times
-    if (!editStartTime || !editEndTime) {
-      alert('Please enter both start and end times')
-      return
-    }
-
-    const startDateTime = dayjs(`${scheduleDate} ${editStartTime}`)
-    const endDateTime = dayjs(`${scheduleDate} ${editEndTime}`)
-    const durationMinutes = endDateTime.diff(startDateTime, 'minute')
-
-    if (durationMinutes <= 0) {
-      alert('End time must be after start time')
-      return
-    }
-
-    if (!editTitle.trim()) {
-      alert('Task title cannot be empty')
-      return
-    }
-
-    const task = tasks.find(t => t.id === editingTaskId)
-    const timeBlock = timeBlocks.find(tb => tb.taskId === editingTaskId)
-
-    if (task && timeBlock) {
-      const updatedTask = { ...task, content: editTitle.trim(), time: durationMinutes }
-
-      const updatedTimeBlock = {
-        ...timeBlock,
-        startTime: editStartTime,
-        endTime: editEndTime,
-        duration: durationMinutes
-      }
-
-      onTaskEdit(updatedTask, updatedTimeBlock)
-    }
-
-    setEditingTaskId(null)
-    setEditTitle('')
-    setEditStartTime('')
-    setEditEndTime('')
+  const handleModalClose = () => {
+    setEditingTask(null)
+    setEditingTimeBlock(null)
   }
 
-  const cancelEdit = () => {
-    setEditingTaskId(null)
-    setEditTitle('')
-    setEditStartTime('')
-    setEditEndTime('')
+  const handleModalSave = (updatedTask: Task, updatedTimeBlock: TimeBlock) => {
+    onTaskEdit(updatedTask, updatedTimeBlock)
+    handleModalClose()
   }
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      saveEdit()
-    } else if (e.key === 'Escape') {
-      cancelEdit()
-    }
+  const handleModalDelete = (taskId: string) => {
+    onTaskDelete(taskId)
+    handleModalClose()
   }
 
   return (
-    <CalendarContainer>
+    <>
+      <CalendarContainer>
       <CalendarHeader>
         <HeaderTitle>
           <Clock size={20} />
@@ -476,78 +426,24 @@ const TaskCalendar: React.FC<TaskCalendarProps> = ({
                 color={color}
                 isCompleted={timeBlock.isCompleted}
                 hasOverlap={checkTaskOverlap(timeBlock)}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleTaskClick(task, timeBlock)
+                }}
               >
                 <TaskBlockContent>
-                  {editingTaskId === task.id ? (
-                    <div>
-                      <EditInput
-                        value={editTitle}
-                        onChange={(e) => setEditTitle(e.target.value)}
-                        onKeyPress={handleKeyPress}
-                        placeholder="Task name"
-                        autoFocus
-                      />
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px' }}>
-                        <Clock size={10} />
-                        <EditTimeInput
-                          type="time"
-                          value={editStartTime}
-                          onChange={(e) => setEditStartTime(e.target.value)}
-                          style={{ width: '65px', fontSize: '11px' }}
-                        />
-                        <span>-</span>
-                        <EditTimeInput
-                          type="time"
-                          value={editEndTime}
-                          min={editStartTime}
-                          onChange={(e) => setEditEndTime(e.target.value)}
-                          style={{ width: '65px', fontSize: '11px' }}
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <TaskBlockTitle>
-                        {task.content}
-                      </TaskBlockTitle>
-                      <TaskBlockTime>
-                        <Clock size={12} />
-                        {timeBlock.startTime} - {timeBlock.endTime}
-                      </TaskBlockTime>
-                    </>
-                  )}
-                </TaskBlockContent>
-
-                <TaskBlockActions>
-                  {editingTaskId === task.id ? (
-                    <>
-                      <BlockActionButton
-                        variant="save"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          saveEdit()
-                        }}
-                      >
-                        ✓
-                      </BlockActionButton>
-                      <BlockActionButton
-                        variant="cancel"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          cancelEdit()
-                        }}
-                      >
-                        ✕
-                      </BlockActionButton>
-                    </>
-                  ) : (
-                    <>
+                  <TaskBlockTitleRow>
+                    <TaskBlockTitle>
+                      {task.content}
+                    </TaskBlockTitle>
+                    <TaskBlockActions>
                       <BlockActionButton
                         variant="complete"
                         onClick={(e) => {
                           e.stopPropagation()
                           onTaskToggle(task.id)
                         }}
+                        title={timeBlock.isCompleted ? 'Mark as incomplete' : 'Mark as complete'}
                       >
                         {timeBlock.isCompleted ? <CheckCircle size={14} /> : <Circle size={14} />}
                       </BlockActionButton>
@@ -555,25 +451,19 @@ const TaskCalendar: React.FC<TaskCalendarProps> = ({
                         variant="edit"
                         onClick={(e) => {
                           e.stopPropagation()
-                          startEditing(task, timeBlock)
+                          handleTaskClick(task, timeBlock)
                         }}
+                        title="Edit task"
                       >
                         <Edit2 size={14} />
                       </BlockActionButton>
-                      <BlockActionButton
-                        variant="delete"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          if (window.confirm(`Are you sure you want to delete "${task.content}"?`)) {
-                            onTaskDelete(task.id)
-                          }
-                        }}
-                      >
-                        <Trash2 size={14} />
-                      </BlockActionButton>
-                    </>
-                  )}
-                </TaskBlockActions>
+                    </TaskBlockActions>
+                  </TaskBlockTitleRow>
+                  <TaskBlockTime>
+                    <Clock size={12} />
+                    {timeBlock.startTime} - {timeBlock.endTime}
+                  </TaskBlockTime>
+                </TaskBlockContent>
               </TaskBlock>
             )
           })}
@@ -588,7 +478,18 @@ const TaskCalendar: React.FC<TaskCalendarProps> = ({
           )}
         </ScheduleColumn>
       </CalendarGrid>
-    </CalendarContainer>
+      </CalendarContainer>
+
+      <TaskEditModal
+        task={editingTask}
+        timeBlock={editingTimeBlock}
+        isOpen={editingTask !== null && editingTimeBlock !== null}
+        onClose={handleModalClose}
+        onSave={handleModalSave}
+        onDelete={handleModalDelete}
+        scheduleDate={scheduleDate}
+      />
+    </>
   )
 }
 

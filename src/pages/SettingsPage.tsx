@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import styled from 'styled-components'
-import { Save, Clock, Bell, Monitor } from 'lucide-react'
+import { Save, Clock, Bell, Monitor, Mail, MessageCircle } from 'lucide-react'
 import { UserPreferences } from '../types'
 import { preferencesOperations } from '../utils/database'
 
@@ -102,6 +102,23 @@ const NumberInput = styled.input`
   }
 `
 
+const TextInput = styled.input`
+  padding: ${props => props.theme.spacing.sm} ${props => props.theme.spacing.md};
+  border: 1px solid ${props => props.theme.colors.border};
+  border-radius: ${props => props.theme.borderRadius.md};
+  font-size: ${props => props.theme.fontSize.md};
+  width: 100%;
+  max-width: 400px;
+
+  &:focus {
+    outline: none;
+    border-color: ${props => props.theme.colors.primary};
+    box-shadow: 0 0 0 2px ${props => props.theme.colors.primaryLight};
+  }
+`
+
+const PasswordInput = styled(TextInput).attrs({ type: 'password' })``
+
 const Select = styled.select`
   padding: ${props => props.theme.spacing.sm} ${props => props.theme.spacing.md};
   border: 1px solid ${props => props.theme.colors.border};
@@ -163,7 +180,9 @@ const SettingsPage: React.FC = () => {
     reminderBeforeTask: 5,
     enableNotifications: true,
     enableSounds: true,
-    theme: 'system'
+    theme: 'system',
+    enableEmailNotifications: false,
+    enableWhatsAppNotifications: false
   })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -315,6 +334,160 @@ const SettingsPage: React.FC = () => {
             Play sounds with notifications (requires notifications to be enabled)
           </SettingDescription>
         </SettingGroup>
+      </SettingsSection>
+
+      <SettingsSection>
+        <SectionTitle>
+          <Mail size={20} />
+          Email Notifications
+        </SectionTitle>
+
+        <SettingGroup>
+          <CheckboxLabel>
+            <Checkbox
+              type="checkbox"
+              checked={preferences.enableEmailNotifications}
+              onChange={(e) => updatePreference('enableEmailNotifications', e.target.checked)}
+            />
+            Enable email notifications
+          </CheckboxLabel>
+          <SettingDescription>
+            Receive task reminders via email
+          </SettingDescription>
+        </SettingGroup>
+
+        {preferences.enableEmailNotifications && (
+          <>
+            <SettingGroup>
+              <SettingLabel>Email Address</SettingLabel>
+              <SettingDescription>
+                Your email address for receiving notifications
+              </SettingDescription>
+              <TextInput
+                type="email"
+                placeholder="your.email@example.com"
+                value={preferences.emailAddress || ''}
+                onChange={(e) => updatePreference('emailAddress', e.target.value)}
+              />
+            </SettingGroup>
+
+            <SettingGroup>
+              <SettingLabel>Email Service</SettingLabel>
+              <SettingDescription>
+                Choose your email service provider (requires API configuration)
+              </SettingDescription>
+              <Select
+                value={preferences.emailService || 'sendgrid'}
+                onChange={(e) => updatePreference('emailService', e.target.value as UserPreferences['emailService'])}
+              >
+                <option value="sendgrid">SendGrid</option>
+                <option value="mailgun">Mailgun</option>
+                <option value="smtp">SMTP</option>
+                <option value="custom">Custom API</option>
+              </Select>
+            </SettingGroup>
+
+            <SettingGroup>
+              <SettingLabel>Email API Key / Token</SettingLabel>
+              <SettingDescription>
+                Your email service API key (kept secure, stored locally)
+              </SettingDescription>
+              <PasswordInput
+                placeholder="Enter API key"
+                value={preferences.emailApiKey || ''}
+                onChange={(e) => updatePreference('emailApiKey', e.target.value)}
+              />
+            </SettingGroup>
+
+            <SettingGroup>
+              <SettingLabel>Email API URL (Optional)</SettingLabel>
+              <SettingDescription>
+                Custom API endpoint URL (leave empty for default service URLs)
+              </SettingDescription>
+              <TextInput
+                type="url"
+                placeholder="https://api.sendgrid.com/v3/mail/send"
+                value={preferences.emailApiUrl || ''}
+                onChange={(e) => updatePreference('emailApiUrl', e.target.value)}
+              />
+            </SettingGroup>
+          </>
+        )}
+      </SettingsSection>
+
+      <SettingsSection>
+        <SectionTitle>
+          <MessageCircle size={20} />
+          WhatsApp Notifications
+        </SectionTitle>
+
+        <SettingGroup>
+          <CheckboxLabel>
+            <Checkbox
+              type="checkbox"
+              checked={preferences.enableWhatsAppNotifications}
+              onChange={(e) => updatePreference('enableWhatsAppNotifications', e.target.checked)}
+            />
+            Enable WhatsApp notifications
+          </CheckboxLabel>
+          <SettingDescription>
+            Receive task reminders via WhatsApp (requires WhatsApp Business API)
+          </SettingDescription>
+        </SettingGroup>
+
+        {preferences.enableWhatsAppNotifications && (
+          <>
+            <SettingGroup>
+              <SettingLabel>WhatsApp Number</SettingLabel>
+              <SettingDescription>
+                Your WhatsApp number with country code (e.g., +1234567890)
+              </SettingDescription>
+              <TextInput
+                type="tel"
+                placeholder="+1234567890"
+                value={preferences.whatsAppNumber || ''}
+                onChange={(e) => updatePreference('whatsAppNumber', e.target.value)}
+              />
+            </SettingGroup>
+
+            <SettingGroup>
+              <SettingLabel>WhatsApp API Key / Token</SettingLabel>
+              <SettingDescription>
+                Your WhatsApp service API key (e.g., Twilio Account SID and Auth Token)
+              </SettingDescription>
+              <PasswordInput
+                placeholder="Enter API key"
+                value={preferences.whatsAppApiKey || ''}
+                onChange={(e) => updatePreference('whatsAppApiKey', e.target.value)}
+              />
+            </SettingGroup>
+
+            <SettingGroup>
+              <SettingLabel>WhatsApp API URL</SettingLabel>
+              <SettingDescription>
+                WhatsApp API endpoint URL (e.g., Twilio API endpoint)
+              </SettingDescription>
+              <TextInput
+                type="url"
+                placeholder="https://api.twilio.com/2010-04-01/Accounts/{AccountSid}/Messages.json"
+                value={preferences.whatsAppApiUrl || ''}
+                onChange={(e) => updatePreference('whatsAppApiUrl', e.target.value)}
+              />
+            </SettingGroup>
+
+            <SettingGroup>
+              <SettingLabel>Account ID (Optional)</SettingLabel>
+              <SettingDescription>
+                Additional account identifier if required by your service
+              </SettingDescription>
+              <TextInput
+                placeholder="Account ID"
+                value={preferences.whatsAppAccountId || ''}
+                onChange={(e) => updatePreference('whatsAppAccountId', e.target.value)}
+              />
+            </SettingGroup>
+          </>
+        )}
       </SettingsSection>
 
       <SettingsSection>
